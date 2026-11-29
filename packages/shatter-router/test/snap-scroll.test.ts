@@ -62,28 +62,29 @@ describe('settleScroll (ADR-049)', () => {
   });
 });
 
-describe('armScrollSnap (ADR-049): the page is snapped in the frame after a scroll', () => {
-  it('snaps on the next frame after a scroll event, and stops when disarmed', () => {
-    const scrollTo = vi.fn();
+describe('armScrollSnap (ADR-049): the page is snapped once the scroll has ended', () => {
+  it('snaps after the scroll has been quiet, and stops when disarmed', () => {
+    vi.useFakeTimers();
     const listeners = new Map<string, () => void>();
-    const frames: (() => void)[] = [];
+    const scrollTo = vi.fn();
     const win = {
       devicePixelRatio: 1,
       scrollX: 0,
       scrollY: 240.5,
       scrollTo,
-      requestAnimationFrame: (fn: () => void) => frames.push(fn),
-      cancelAnimationFrame: vi.fn(),
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout,
       addEventListener: (name: string, fn: () => void) => listeners.set(name, fn),
       removeEventListener: (name: string) => listeners.delete(name),
     } as unknown as Window;
     const disarm = armScrollSnap(win);
     listeners.get('scroll')?.();
     listeners.get('scroll')?.();
-    expect(frames.length).toBe(1);
-    frames[0]?.();
+    vi.advanceTimersByTime(200);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 240, behavior: 'instant' });
     disarm();
     expect(listeners.size).toBe(0);
+    vi.useRealTimers();
   });
 });

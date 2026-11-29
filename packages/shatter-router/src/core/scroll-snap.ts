@@ -48,27 +48,31 @@ export function settleScroll(win: Window): void {
  * capture is involved. Returns the function that removes the listener.
  */
 export function armScrollSnap(win: Window): () => void {
-  let frame = 0;
-  let last = 0;
-  // Snaps only at rest: a scroll still moving (a smooth scroll, a wheel) is left
-  // alone, and the snap happens in the first frame where the position is unchanged.
-  const check = (): void => {
-    frame = 0;
-    if (win.scrollY === last) {
+  // Snaps only once the scroll has finished: `scrollend` where the browser has it.
+  // A frame in which a smooth scroll pauses is not the end of the scroll, so the
+  // frame-based check that stood in for it cut animations short (CI, Firefox).
+  if ('onscrollend' in (win as object)) {
+    const onEnd = (): void => {
       settleScroll(win);
-    } else {
-      last = win.scrollY;
-      frame = win.requestAnimationFrame(check);
-    }
-  };
+    };
+    win.addEventListener('scrollend', onEnd);
+    return () => {
+      win.removeEventListener('scrollend', onEnd);
+    };
+  }
+  let timer = 0;
   const onScroll = (): void => {
-    if (frame !== 0) return;
-    last = win.scrollY;
-    frame = win.requestAnimationFrame(check);
+    win.clearTimeout(timer);
+    timer = win.setTimeout(() => {
+      settleScroll(win);
+    }, SCROLL_QUIET_MS);
   };
   win.addEventListener('scroll', onScroll, { passive: true });
   return () => {
-    if (frame !== 0) win.cancelAnimationFrame(frame);
+    win.clearTimeout(timer);
     win.removeEventListener('scroll', onScroll);
   };
 }
+
+/** Quiet time after the last scroll event before the page is snapped, where `scrollend` is missing. */
+const SCROLL_QUIET_MS = 120;
