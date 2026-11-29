@@ -83,14 +83,12 @@ test.describe('search', () => {
 });
 
 test.describe('changelog', () => {
-  test('lists the unreleased changes and every release', async ({ page }) => {
+  test('lists the 1.0.0 release and every release before it', async ({ page }) => {
     await page.goto(`${BASE}/docs/changelog`);
     await expect(page.locator('h1')).toHaveText('Changelog');
-    const unreleased = page.locator('section[aria-labelledby="unreleased"]');
-    await expect(unreleased.getByRole('heading', { name: 'Unreleased' })).toBeVisible();
-    await expect(unreleased.locator('li').filter({ hasText: 'Eleven new motions' })).toContainText(
-      'minor',
-    );
+    // The 1.0.0 release consumed the pending changesets, so its notes are the newest entry.
+    await expect(page.getByRole('heading', { name: '1.0.0' })).toBeVisible();
+    await expect(page.getByText('First stable release', { exact: false }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: '0.1.0' })).toBeVisible();
     await expect(page.locator('code', { hasText: 'createShatter()' }).first()).toBeVisible();
     await page.waitForLoadState('networkidle');
