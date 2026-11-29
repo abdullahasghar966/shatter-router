@@ -48,6 +48,9 @@ async function settle(page: Page): Promise<void> {
 }
 
 test.describe('docs site', () => {
+  // Next cuts a prefetch short during navigation: WebKit and Firefox report it as a page error or a failed script load. The page is fine.
+  test.use({ expectedConsole: /due to access control checks|Loading failed for the <script>/ });
+
   test('every page renders its heading with no console errors', async ({ page }) => {
     for (const [path, heading] of PAGES) {
       await page.goto(`${BASE}${path}`);
