@@ -49,12 +49,22 @@ export function settleScroll(win: Window): void {
  */
 export function armScrollSnap(win: Window): () => void {
   let frame = 0;
-  const settle = (): void => {
+  let last = 0;
+  // Snaps only at rest: a scroll still moving (a smooth scroll, a wheel) is left
+  // alone, and the snap happens in the first frame where the position is unchanged.
+  const check = (): void => {
     frame = 0;
-    settleScroll(win);
+    if (win.scrollY === last) {
+      settleScroll(win);
+    } else {
+      last = win.scrollY;
+      frame = win.requestAnimationFrame(check);
+    }
   };
   const onScroll = (): void => {
-    if (frame === 0) frame = win.requestAnimationFrame(settle);
+    if (frame !== 0) return;
+    last = win.scrollY;
+    frame = win.requestAnimationFrame(check);
   };
   win.addEventListener('scroll', onScroll, { passive: true });
   return () => {
