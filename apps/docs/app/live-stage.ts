@@ -75,9 +75,7 @@ export function useHoverHoldBreak(
       hovering = true;
       if (spent) return;
       timer = window.setTimeout(() => {
-        // The browser's own hover state decides: pointer events are not delivered
-        // reliably on every engine (WebKit missed the move off the card).
-        if (!hovering || !el.matches(':hover') || el.matches(':active')) return;
+        if (!hovering || el.matches(':active')) return;
         spent = true;
         // Clicks pass through the preview: a click on the card follows its link (ADR-068).
         void breakInPlace(shatter, el, effectRef.current, true);
