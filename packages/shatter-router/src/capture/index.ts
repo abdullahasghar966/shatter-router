@@ -6,7 +6,9 @@ import {
 } from 'modern-screenshot';
 import { CaptureError, type CaptureRequest, type Capturer, type Snapshot } from '../core/snapshot';
 import { deviceSize } from '../core/viewport';
-import { CloneSession, settleScroll } from './clone-session';
+import { settleScroll } from '../core/scroll-snap';
+import { loadDeclaredFaces } from './fonts';
+import { CloneSession } from './clone-session';
 import { liveFaceStatus, pruneFontFaces } from './fonts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -97,6 +99,7 @@ export class DomCapturer implements Capturer {
     const { viewport } = request;
     const size = deviceSize(viewport, request.maxTextureSize);
     const context = await this.ensureContext();
+    await loadDeclaredFaces(doc);
     // Measure only after the await: the page may have scrolled meanwhile.
     const win = doc.defaultView;
     if (win) settleScroll(win);

@@ -126,3 +126,17 @@ export function pruneFontFaces(
   }
   return removed;
 }
+
+/**
+ * Starts every declared web font that has not loaded yet, and waits for them. The
+ * copy keeps only the faces the live page has loaded (`pruneFontFaces`), so a face
+ * still loading would drop its text from the copy and the seam would show it
+ * (measured on the docs landing page in WebKit).
+ */
+export async function loadDeclaredFaces(doc: Document): Promise<void> {
+  const pending: Promise<unknown>[] = [];
+  doc.fonts.forEach((face) => {
+    if (face.status === 'unloaded') pending.push(face.load().catch(() => undefined));
+  });
+  await Promise.all(pending);
+}

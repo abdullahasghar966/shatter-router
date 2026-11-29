@@ -11,6 +11,7 @@ import { type EffectSource, effectName, isComposition } from '../core/compose';
 import type { EffectComposition, ShatterEffect } from '../core/effect';
 import type { PhysicsBackend, PhysicsPlugin } from '../core/physics';
 import { prefersReducedMotion } from '../core/env';
+import { armScrollSnap } from '../core/scroll-snap';
 import { parseHexColor, type Rgb } from '../core/shading';
 import { StateMachine, type TransitionState } from '../core/machine';
 import { Precapture, PRECAPTURE_TTL_MS } from '../core/precapture';
@@ -186,9 +187,6 @@ function sessionStore(): Storage | null {
   }
 }
 
-/** First signs of a user's intent that start the priming capture (ADR-043). */
-const PRIME_EVENTS = ['pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
-
 type DrawStats = Engine['drawStats'];
 
 /** Draw calls per drawn frame between two engine readings (debug panel). */
@@ -276,9 +274,8 @@ class Runtime implements ShatterRuntime {
   private readonly memory: HistoryMemory;
   /** Effect objects passed in options or requests, by name (for the memory). */
   private readonly seen = new Map<string, ShatterEffect | EffectComposition>();
-  /** The capturer has captured once (warm), or a priming capture is on its way. */
-  private primed = false;
-  private removePrimeListeners: (() => void) | null = null;
+  /** Snaps the page to the device pixel once a scroll ends (ADR-049). */
+  private readonly disarmScrollSnap: () => void;
 
   /** The sound engine, once loaded (ADR-060). */
   private sound: SoundLike | null = null;
@@ -294,6 +291,7 @@ class Runtime implements ShatterRuntime {
     this.hook = this.settings.debug ? this.installHook() : null;
     if (this.hook && this.settings.panel) this.openPanel(this.hook);
     this.scrollLock = createScrollLock(window, host.options.scrollLock);
+    this.disarmScrollSnap = armScrollSnap(window);
   }
 
   /**
@@ -343,8 +341,37 @@ class Runtime implements ShatterRuntime {
 
   warmUp(): void {
     void this.load().then((loaded) => {
-      if (loaded) this.armPrime();
+      if (loaded) this.warmCapture(loaded);
     });
+  }
+
+  /**
+   * One throwaway capture once the page has loaded and gone idle, so the first
+   * transition's capture is a warm one (ADR-043). It runs at load, never during
+   * the visitor's own moves or scrolls, and is skipped under reduced motion.
+   */
+  private warmCapture(loaded: Loaded): void {
+    const run = (): void => {
+      if (this.destroyed || this.current || this.pending) return;
+      if (this.settings.reducedMotion !== 'ignore' && prefersReducedMotion()) return;
+      void loaded.capturer
+        .capture({ viewport: readViewport(window), maxTextureSize: loaded.engine.maxTextureSize })
+        .then(
+          (snapshot) => {
+            snapshot.dispose();
+          },
+          () => undefined,
+        );
+    };
+    const whenIdle = (): void => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 1500 });
+      } else {
+        window.setTimeout(run, 200);
+      }
+    };
+    if (document.readyState === 'complete') whenIdle();
+    else window.addEventListener('load', whenIdle, { once: true });
   }
 
   /**
@@ -355,53 +382,6 @@ class Runtime implements ShatterRuntime {
    * warm one. Not at load: that would be a long task in every page load
    * (ADR-043).
    */
-  private armPrime(): void {
-    if (this.primed || this.removePrimeListeners || this.destroyed) return;
-    const onIntent = (): void => {
-      // A capture is happening anyway (a transition, a pre-capture, a check).
-      if (this.current || this.pending || this.busy) return;
-      this.disarmPrime();
-      this.primed = true;
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => void this.prime(), { timeout: 500 });
-      } else {
-        window.setTimeout(() => void this.prime(), 50);
-      }
-    };
-    for (const name of PRIME_EVENTS) {
-      window.addEventListener(name, onIntent, { capture: true, passive: true });
-    }
-    this.removePrimeListeners = () => {
-      for (const name of PRIME_EVENTS) {
-        window.removeEventListener(name, onIntent, { capture: true });
-      }
-    };
-  }
-
-  private disarmPrime(): void {
-    this.removePrimeListeners?.();
-    this.removePrimeListeners = null;
-  }
-
-  private async prime(): Promise<void> {
-    const loaded = this.loaded;
-    if (!loaded || this.destroyed || this.current || this.pending) return;
-    if (document.visibilityState === 'hidden' || loaded.engine.contextLost) return;
-    // No effect will play: nothing to warm up.
-    if (this.settings.reducedMotion !== 'ignore' && prefersReducedMotion()) return;
-    const viewport = readViewport(window);
-    if (viewport.pinchZoomed) return;
-    try {
-      const snapshot = await loaded.capturer.capture({
-        viewport,
-        maxTextureSize: loaded.engine.maxTextureSize,
-      });
-      snapshot.dispose();
-    } catch {
-      // The real capture reports its own failure.
-    }
-  }
-
   precapture(effect?: string): void {
     this.startPrecapture();
     // The link's own effect: fetch its chunks while the pointer is on its way.
@@ -481,7 +461,7 @@ class Runtime implements ShatterRuntime {
     this.scroll?.destroy();
     this.scroll = null;
     this.dropPrecapture();
-    this.disarmPrime();
+    this.disarmScrollSnap();
     this.resumePaused?.();
     this.resumePaused = null;
     this.scrollLock?.unlock();
@@ -532,9 +512,6 @@ class Runtime implements ShatterRuntime {
       if (this.hook) this.hook.lastMaterial = material;
 
       const { snapshot, precaptured } = await this.snapshotFor(run, loaded, viewport);
-      // A real capture warmed the capturer: no priming capture needed.
-      this.primed = true;
-      this.disarmPrime();
       if (this.hook) {
         this.hook.lastCaptureMs = snapshot.duration;
         this.hook.lastPrecaptured = precaptured;
