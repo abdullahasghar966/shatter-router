@@ -246,21 +246,12 @@ describe('runtime: compositions', () => {
 });
 
 describe('composeEffect timing (slow motion)', () => {
-  it('keeps the motion own length when a composition plays it at another length', async () => {
-    const { composeEffect } = await import('../src/engine/compose');
-    const motion = { name: 'shatter', duration: 1100, crack: true } as unknown as Parameters<
-      typeof composeEffect
-    >[1];
-    const slow = composeEffect(
-      { motion: 'shatter', timing: { duration: 4400 } } as Parameters<typeof composeEffect>[0],
-      motion,
-    );
+  it('keeps the motion own length when a composition plays it at another length', () => {
+    const motion = { ...shatterEffect, duration: 1100 };
+    const slow = composeEffect({ motion: 'shatter', timing: { duration: 4400 } }, motion);
     expect(slow.duration).toBe(4400);
     expect(slow.baseDuration).toBe(1100);
-    const plain = composeEffect(
-      { motion: 'shatter' } as Parameters<typeof composeEffect>[0],
-      motion,
-    );
+    const plain = composeEffect({ motion: 'shatter' }, motion);
     expect(plain.baseDuration).toBeUndefined();
   });
 });
