@@ -34,3 +34,6 @@ Thumbs.db
 .vercel/
 # Vercel CLI link and its OIDC token (never commit)
 .env*
+
+# Lighthouse CI reports (local)
+.lighthouseci/
