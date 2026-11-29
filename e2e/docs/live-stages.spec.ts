@@ -109,7 +109,7 @@ test.describe('Home: specimen strip (ADR-067)', () => {
     await page.goto(`${BASE}/?${QUERY}`);
     await waitForShatterReady(page);
     await clearLifecycleEvents(page);
-    await page.getByRole('button', { name: 'Break the Melt specimen' }).click();
+    await page.getByRole('button', { name: /Melt/ }).click();
     await expect.poll(() => lifecycleEvents(page), { timeout: 15_000 }).toEqual(FULL_EFFECT);
     await waitForIdle(page, 15_000);
     expect(new URL(page.url()).pathname).toBe('/');
@@ -120,7 +120,7 @@ test.describe('Home: specimen strip (ADR-067)', () => {
     await page.goto(`${BASE}/?${QUERY}`);
     await waitForShatterReady(page);
     await clearLifecycleEvents(page);
-    await page.getByRole('button', { name: 'Break the Ripple specimen' }).focus();
+    await page.getByRole('button', { name: /Ripple/ }).focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => lifecycleEvents(page), { timeout: 15_000 }).toEqual(FULL_EFFECT);
     await waitForIdle(page, 15_000);

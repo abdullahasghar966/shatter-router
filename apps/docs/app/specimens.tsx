@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { useShatter } from 'shatter-router/next';
 import { breakInPlace, type StageEffect } from './live-stage';
 
@@ -26,37 +26,21 @@ const SPECIMENS: readonly Specimen[] = [
 
 function Tile({ specimen }: { readonly specimen: Specimen }): ReactNode {
   const shatter = useShatter();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
   const effect: StageEffect = specimen.name;
 
-  const breakIt = (): void => {
+  // A native button: Enter and Space press it, and its name is its visible text.
+  const onClick = (): void => {
     const el = ref.current;
     if (shatter && el) void breakInPlace(shatter, el, effect);
   };
-  const onClick = (event: MouseEvent<HTMLDivElement>): void => {
-    // A press that is not a click on the tile (a selection, a drag) does nothing.
-    if (event.detail > 0) breakIt();
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    breakIt();
-  };
 
   return (
-    <div
-      ref={ref}
-      className="specimen"
-      role="button"
-      tabIndex={0}
-      aria-label={`Break the ${specimen.title} specimen`}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-    >
-      <p className="tag">effect: &apos;{specimen.name}&apos;</p>
-      <h3>{specimen.title}</h3>
-      <p>{specimen.text}</p>
-    </div>
+    <button ref={ref} type="button" className="specimen" onClick={onClick}>
+      <span className="tag">effect: &apos;{specimen.name}&apos;</span>
+      <span className="specimen-title">{specimen.title}</span>
+      <span className="specimen-text">{specimen.text}</span>
+    </button>
   );
 }
 

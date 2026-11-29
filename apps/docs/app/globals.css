@@ -1827,6 +1827,26 @@ pre code {
   outline-offset: 3px;
 }
 
+button.specimen {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.specimen-title {
+  display: block;
+  margin: 0.5rem 0 0.35rem;
+  font-family: var(--display);
+  font-size: 1.4rem;
+}
+
+.specimen-text {
+  display: block;
+  color: var(--muted);
+}
+
 .specimen h3 {
   margin: 0.5rem 0 0.35rem;
   font-family: var(--display);
