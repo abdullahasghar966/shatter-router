@@ -275,7 +275,7 @@ export function createCapturer(doc: Document): DomCapturer {
  * The CSS properties the browser computes, without custom properties (ADR-051).
  * Read once per capturer: the list is the same for every element.
  */
-export function standardProperties(doc: Document): string[] {
+function standardProperties(doc: Document): string[] {
   const win = doc.defaultView;
   if (!win) return [];
   const computed = win.getComputedStyle(doc.documentElement);

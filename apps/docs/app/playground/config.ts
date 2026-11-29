@@ -82,7 +82,7 @@ export const STAGGERS = [
 export type StaggerChoice = (typeof STAGGERS)[number];
 
 /** The `stagger` value a choice stands for; undefined keeps the effect's own. */
-export function staggerOf(choice: StaggerChoice): Stagger | undefined {
+function staggerOf(choice: StaggerChoice): Stagger | undefined {
   if (choice === 'default') return undefined;
   if (choice === 'top-down') return { type: 'linear', angle: 90 };
   return choice;
