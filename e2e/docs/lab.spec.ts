@@ -102,7 +102,9 @@ test.describe('docs site: Material lab', () => {
     await expect(rail).toHaveAttribute('aria-hidden', 'true');
     const thumb = page.locator('.glass-thumb');
     const before = await thumb.boundingBox();
-    // Keyboard scrolling is native and still works.
+    // Keyboard scrolling is native and still works. The page needs the focus first:
+    // a click on the heading gives the document focus (it is not a link or control).
+    await page.getByRole('heading', { level: 1 }).click();
     await page.keyboard.press('End');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     await expect

@@ -18,6 +18,26 @@ import { waitForShatterReady } from '../seam';
 const BASE = APPS.docs;
 const QUERY = 'debug&budget=5000&seed=7';
 
+/**
+ * Waits until React has hydrated the stages: the click and pointer handlers are
+ * attached only then. The runtime's ready flag can come first, on a slow runner.
+ */
+async function waitForHydration(page: Page, selector: string): Promise<void> {
+  // Next prefetches and loads the page's chunks after the first paint: let them settle.
+  await page.waitForLoadState('networkidle');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (sel) =>
+          [...document.querySelectorAll<HTMLElement>(sel)].every((el) =>
+            Object.keys(el).some((key) => key.startsWith('__reactProps')),
+          ),
+        selector,
+      ),
+    )
+    .toBe(true);
+}
+
 async function centreOf(
   page: Page,
   selector: string,
@@ -54,6 +74,7 @@ test.describe('Library: live card stages (ADR-067)', () => {
   }) => {
     await page.goto(`${BASE}/effects?${QUERY}`);
     await waitForShatterReady(page);
+    await waitForHydration(page, '.card-art');
     await clearLifecycleEvents(page);
     const { x, y } = await centreOf(page, '.card-art');
     await page.mouse.move(x, y);
@@ -66,6 +87,7 @@ test.describe('Library: live card stages (ADR-067)', () => {
   test('a pointer that only passes over a card does not break it', async ({ page }) => {
     await page.goto(`${BASE}/effects?${QUERY}`);
     await waitForShatterReady(page);
+    await waitForHydration(page, '.card-art');
     await clearLifecycleEvents(page);
     const { x, y } = await centreOf(page, '.card-art');
     await page.mouse.move(x, y);
@@ -78,6 +100,7 @@ test.describe('Library: live card stages (ADR-067)', () => {
   test('a resting pointer breaks the card once per visit', async ({ page }) => {
     await page.goto(`${BASE}/effects?${QUERY}`);
     await waitForShatterReady(page);
+    await waitForHydration(page, '.card-art');
     await clearLifecycleEvents(page);
     const { x, y } = await centreOf(page, '.card-art');
     await page.mouse.move(x, y);
@@ -108,8 +131,14 @@ test.describe('Home: specimen strip (ADR-067)', () => {
   test('pressing a specimen breaks it in place and nothing navigates', async ({ page }) => {
     await page.goto(`${BASE}/?${QUERY}`);
     await waitForShatterReady(page);
+    await waitForHydration(page, '.specimen');
+    // Scroll to the strip first, as a visitor does: a click that scrolls the page
+    // itself races the featured piece's scroll break (WebKit).
+    const melt = page.getByRole('button', { name: /Melt/ });
+    await melt.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
     await clearLifecycleEvents(page);
-    await page.getByRole('button', { name: 'Break the Melt specimen' }).click();
+    await melt.click();
     await expect.poll(() => lifecycleEvents(page), { timeout: 15_000 }).toEqual(FULL_EFFECT);
     await waitForIdle(page, 15_000);
     expect(new URL(page.url()).pathname).toBe('/');
@@ -119,8 +148,9 @@ test.describe('Home: specimen strip (ADR-067)', () => {
   test('a specimen breaks from the keyboard', async ({ page }) => {
     await page.goto(`${BASE}/?${QUERY}`);
     await waitForShatterReady(page);
+    await waitForHydration(page, '.specimen');
     await clearLifecycleEvents(page);
-    await page.getByRole('button', { name: 'Break the Ripple specimen' }).focus();
+    await page.getByRole('button', { name: /Ripple/ }).focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => lifecycleEvents(page), { timeout: 15_000 }).toEqual(FULL_EFFECT);
     await waitForIdle(page, 15_000);

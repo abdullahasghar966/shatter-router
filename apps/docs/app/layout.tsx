@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Bricolage_Grotesque, Martian_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ShatterLink } from 'shatter-router/next';
@@ -82,6 +84,13 @@ export default function RootLayout({ children }: { children: ReactNode }): React
           </footer>
           <GlassScrollbar />
           <Lab />
+          {/* Privacy-friendly, no cookies (Milestone 21). Only on Vercel: elsewhere the scripts do not exist. */}
+          {process.env.VERCEL ? (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          ) : null}
         </Providers>
       </body>
     </html>
