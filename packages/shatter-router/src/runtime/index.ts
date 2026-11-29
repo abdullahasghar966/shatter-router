@@ -187,7 +187,12 @@ function sessionStore(): Storage | null {
 }
 
 /** First signs of a user's intent that start the priming capture (ADR-043). */
-const PRIME_EVENTS = ['pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+/**
+ * The priming capture runs once the page has loaded and been idle this long.
+ * It used to run on the visitor's first move or scroll, and that capture froze
+ * the page for about a second (measured on the docs site).
+ */
+const PRIME_DELAY_MS = 2500;
 
 type DrawStats = Engine['drawStats'];
 
@@ -357,24 +362,24 @@ class Runtime implements ShatterRuntime {
    */
   private armPrime(): void {
     if (this.primed || this.removePrimeListeners || this.destroyed) return;
-    const onIntent = (): void => {
-      // A capture is happening anyway (a transition, a pre-capture, a check).
-      if (this.current || this.pending || this.busy) return;
-      this.disarmPrime();
-      this.primed = true;
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => void this.prime(), { timeout: 500 });
-      } else {
-        window.setTimeout(() => void this.prime(), 50);
-      }
+    let timer = 0;
+    const onLoad = (): void => {
+      timer = window.setTimeout(() => {
+        this.disarmPrime();
+        // Not on the visitor's first move or scroll: the capture would block them.
+        this.primed = true;
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(() => void this.prime(), { timeout: 2000 });
+        } else {
+          void this.prime();
+        }
+      }, PRIME_DELAY_MS);
     };
-    for (const name of PRIME_EVENTS) {
-      window.addEventListener(name, onIntent, { capture: true, passive: true });
-    }
+    if (document.readyState === 'complete') onLoad();
+    else window.addEventListener('load', onLoad, { once: true });
     this.removePrimeListeners = () => {
-      for (const name of PRIME_EVENTS) {
-        window.removeEventListener(name, onIntent, { capture: true });
-      }
+      window.clearTimeout(timer);
+      window.removeEventListener('load', onLoad);
     };
   }
 
