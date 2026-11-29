@@ -48,6 +48,9 @@ async function settle(page: Page): Promise<void> {
 }
 
 test.describe('docs site', () => {
+  // WebKit reports a prefetch that Next cuts short as a page error (see below).
+  test.use({ expectedConsole: /due to access control checks/ });
+
   test('every page renders its heading with no console errors', async ({ page }) => {
     for (const [path, heading] of PAGES) {
       await page.goto(`${BASE}${path}`);
