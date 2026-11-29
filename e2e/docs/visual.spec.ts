@@ -9,6 +9,9 @@ import { APPS } from '../../playwright.config';
 
 const BASE = APPS.docs;
 
+// The baselines are Chromium's (Linux): the other engines are checked by the functional suites.
+test.skip(({ browserName }) => browserName !== 'chromium', 'visual baselines are Chromium only');
+
 const PAGES = ['/effects', '/docs/getting-started', '/docs/csp'];
 
 for (const scheme of ['light', 'dark'] as const) {
