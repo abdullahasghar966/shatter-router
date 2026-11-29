@@ -188,6 +188,11 @@ function sessionStore(): Storage | null {
 
 /** First signs of a user's intent that start the priming capture (ADR-043). */
 
+/** Intent that starts the priming capture (ADR-043). */
+const PRIME_EVENTS = ['pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+/** Quiet time after the first intent before the priming capture runs (ADR-071). */
+const PRIME_QUIET_MS = 400;
+
 type DrawStats = Engine['drawStats'];
 
 /** Draw calls per drawn frame between two engine readings (debug panel). */
@@ -356,30 +361,27 @@ class Runtime implements ShatterRuntime {
    */
   private armPrime(): void {
     if (this.primed || this.removePrimeListeners || this.destroyed) return;
-    // Warm once the page is loaded and its fonts are ready, while the browser is
-    // idle: the first capture must see them (ADR-043). Never on the visitor's
-    // first move or scroll, which the capture froze for about a second.
-    let cancelled = false;
-    const run = (): void => {
-      if (cancelled || this.destroyed) return;
-      this.disarmPrime();
-      this.primed = true;
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => void this.prime(), { timeout: 1500 });
-      } else {
+    // The first sign of intent starts the warm-up, once the input has been quiet
+    // for PRIME_QUIET_MS: the capture takes about a second, and running it during a
+    // scroll or a move froze the page.
+    let timer = 0;
+    const onIntent = (): void => {
+      window.clearTimeout(timer);
+      if (this.current || this.pending || this.busy) return;
+      timer = window.setTimeout(() => {
+        this.disarmPrime();
+        this.primed = true;
         void this.prime();
-      }
+      }, PRIME_QUIET_MS);
     };
-    const onLoad = (): void => {
-      // Partial: not every host has the Font Loading API.
-      const fonts = (document as Partial<Document>).fonts?.ready ?? Promise.resolve();
-      void fonts.then(run, run);
-    };
-    if (document.readyState === 'complete') onLoad();
-    else window.addEventListener('load', onLoad, { once: true });
+    for (const name of PRIME_EVENTS) {
+      window.addEventListener(name, onIntent, { capture: true, passive: true });
+    }
     this.removePrimeListeners = () => {
-      cancelled = true;
-      window.removeEventListener('load', onLoad);
+      window.clearTimeout(timer);
+      for (const name of PRIME_EVENTS) {
+        window.removeEventListener(name, onIntent, { capture: true });
+      }
     };
   }
 

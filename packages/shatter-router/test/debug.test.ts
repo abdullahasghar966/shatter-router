@@ -142,17 +142,11 @@ describe('runtime: debug panel', () => {
     await vi.waitFor(() => {
       expect(panelRoot()).not.toBeNull();
     });
-    // The priming capture after load is done before the check starts.
-    await vi.waitFor(() => {
-      expect(world.snapshots.length).toBeGreaterThan(0);
-    });
     const held = gate();
     world.captureGate = held;
-    const captured = world.calls.filter((c) => c === 'capture').length;
     panelRoot()?.querySelector<HTMLButtonElement>('[data-k="seam"]')?.click();
-    // The seam check's own capture (the priming one came before the click).
     await vi.waitFor(() => {
-      expect(world.calls.filter((c) => c === 'capture').length).toBeGreaterThan(captured);
+      expect(world.calls).toContain('capture');
     });
     world.captureGate = null;
     const commit = vi.fn();
