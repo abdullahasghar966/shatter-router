@@ -3,7 +3,7 @@ import type { Shatter, ShatterOptions } from '../src/core/types';
 import { createShatterWith } from '../src/runtime/index';
 import { FakeWorld, flush } from './helpers/fakes';
 
-/** The priming capture once the page has been idle (ADR-043, ADR-071). */
+/** The priming capture on the first sign of intent (ADR-043). */
 
 const instances: Shatter[] = [];
 
@@ -19,9 +19,9 @@ function move(): void {
   window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
 }
 
-/** Longer than the priming delay (2.5 s): the page has been idle that long. */
-async function idle(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 2700));
+/** The facade warms the runtime up on idle (a 200 ms timer without requestIdleCallback). */
+async function afterWarmUp(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 260));
   await flush(5);
 }
 
@@ -32,18 +32,15 @@ afterEach(() => {
 });
 
 describe('priming capture', () => {
-  it('runs one throwaway capture once the page is idle, not on the first move, and frees it', async () => {
+  it('runs one throwaway capture on the first pointer move and frees it', async () => {
     const world = new FakeWorld();
     create(world);
-    move();
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await afterWarmUp();
     expect(captures(world)).toBe(0);
-    await vi.waitFor(
-      () => {
-        expect(captures(world)).toBe(1);
-      },
-      { timeout: 5000 },
-    );
+    move();
+    await vi.waitFor(() => {
+      expect(captures(world)).toBe(1);
+    });
     await flush(5);
     expect(world.snapshots[0]?.dispose.mock.calls.length).toBe(1);
     move();
@@ -57,7 +54,9 @@ describe('priming capture', () => {
     const shatter = create(world);
     await shatter.transition({ commit: () => undefined });
     expect(captures(world)).toBe(1);
-    await idle();
+    await afterWarmUp();
+    move();
+    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(captures(world)).toBe(1);
   });
 
@@ -70,15 +69,19 @@ describe('priming capture', () => {
     }));
     const world = new FakeWorld();
     create(world);
-    await idle();
+    await afterWarmUp();
+    move();
+    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(captures(world)).toBe(0);
   });
 
-  it('stops when the instance is destroyed before the page is idle', async () => {
+  it('stops listening when the instance is destroyed', async () => {
     const world = new FakeWorld();
     const shatter = create(world);
+    await afterWarmUp();
     shatter.destroy();
-    await idle();
+    move();
+    await new Promise((resolve) => setTimeout(resolve, 120));
     expect(captures(world)).toBe(0);
   });
 });
