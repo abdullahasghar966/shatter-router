@@ -57,7 +57,7 @@ export const rainEffect: ShatterEffect = {
   shardAttributes(ctx: EffectContext): ShardAttributes {
     const { shards, impulse, random } = ctx;
     const data = new Float32Array(shards.length * SHARD_ATTRIBUTE_FLOATS);
-    shards.forEach((shard, i) => {
+    shards.forEach((_shard, i) => {
       const o = i * SHARD_ATTRIBUTE_FLOATS;
       data[o + 1] = impulse * (0.1 + 0.25 * random());
       data[o + 3] = (ctx.order[i] ?? 0) * SPREAD_S;

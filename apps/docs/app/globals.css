@@ -1864,13 +1864,9 @@ button.specimen {
 }
 
 .specimen.featured {
+  /* The same surface as the others (so both themes read it), with an accent edge. */
   cursor: default;
-  background: linear-gradient(135deg, var(--mat), var(--mat-edge));
-  color: var(--mat-ink);
-}
-
-.specimen.featured p {
-  color: var(--mat-ink);
+  border-top: 3px solid var(--signal);
 }
 
 @media (max-width: 760px) {

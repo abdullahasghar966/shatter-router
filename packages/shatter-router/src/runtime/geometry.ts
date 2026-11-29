@@ -8,7 +8,7 @@ import type { PageFrame } from '../engine/crop';
  * `visible`), snapped to the capture's device pixels. Null when nothing of it
  * is visible.
  */
-export function regionOf(target: Element, snapshot: Snapshot): Region | null {
+function regionOf(target: Element, snapshot: Snapshot): Region | null {
   let box: Box | null = boxOf(target.getBoundingClientRect());
   for (let el = target.parentElement; el && box; el = el.parentElement) {
     if (el === document.documentElement) break;
