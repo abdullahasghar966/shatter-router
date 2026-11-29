@@ -388,7 +388,15 @@ class Runtime implements ShatterRuntime {
     this.removePrimeListeners = null;
   }
 
-  private async prime(): Promise<void> {
+  /** The priming capture in flight, if any: a transition's capture waits for it (no two captures at once). */
+  private priming: Promise<void> | null = null;
+
+  private prime(): Promise<void> {
+    this.priming = this.primeNow();
+    return this.priming;
+  }
+
+  private async primeNow(): Promise<void> {
     const loaded = this.loaded;
     if (!loaded || this.destroyed || this.current || this.pending) return;
     if (document.visibilityState === 'hidden' || loaded.engine.contextLost) return;
@@ -894,6 +902,8 @@ class Runtime implements ShatterRuntime {
     loaded: Loaded,
     viewport: ViewportMetrics,
   ): Promise<{ snapshot: Snapshot; precaptured: boolean }> {
+    // A priming capture in flight finishes first: the two never overlap (ADR-043).
+    await this.priming;
     let pre = this.pending;
     this.pending = null;
     window.clearTimeout(this.precaptureExpiry);
