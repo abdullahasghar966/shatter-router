@@ -173,3 +173,26 @@ test.describe('Library: clicks during a preview (ADR-068)', () => {
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/effects\/[a-z-]+$/);
   });
 });
+
+test.describe('Library: a click on the card always navigates (regression)', () => {
+  test('a click on the art navigates even when the capture is slow', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium (CDP) setting');
+    const cdp = await page.context().newCDPSession(page);
+    await page.goto(`${BASE}/effects?${QUERY}`);
+    await waitForShatterReady(page);
+    await waitForHydration(page, '.card-art');
+    // Slow the page so a capture takes longer than the hover hold.
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    const { x, y } = await centreOf(page, '.card-art');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect
+      .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+      .toMatch(/^\/effects\/[a-z-]+$/);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  });
+});

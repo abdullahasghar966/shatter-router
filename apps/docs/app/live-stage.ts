@@ -64,12 +64,20 @@ export function useHoverHoldBreak(
         event.clientY <= box.bottom
       );
     };
+    // A press is a click: it is the visitor's navigation, and a preview must not
+    // interrupt it (a preview cancels any transition that has not committed).
+    const press = (): void => {
+      cancel();
+      spent = true;
+    };
     const enter = (): void => {
       cancel();
       hovering = true;
       if (spent) return;
       timer = window.setTimeout(() => {
-        if (!hovering) return;
+        // The browser's own hover state decides: pointer events are not delivered
+        // reliably on every engine (WebKit missed the move off the card).
+        if (!hovering || !el.matches(':hover') || el.matches(':active')) return;
         spent = true;
         // Clicks pass through the preview: a click on the card follows its link (ADR-068).
         void breakInPlace(shatter, el, effectRef.current, true);
@@ -90,11 +98,13 @@ export function useHoverHoldBreak(
     };
     el.addEventListener('pointerenter', enter);
     el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointerdown', press);
     document.addEventListener('pointermove', move);
     return () => {
       cancel();
       el.removeEventListener('pointerenter', enter);
       el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('pointerdown', press);
       document.removeEventListener('pointermove', move);
     };
   }, [ref, shatter, holdMs]);
