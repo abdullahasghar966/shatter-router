@@ -30,7 +30,7 @@ Status: ☐ todo · ◐ in progress · ☑ done
 | 18  | Region transitions            | ☑      | `milestone/18-regions`         | [#25](https://github.com/abdullahasghar966/shatter-router/pull/25) | `adfa948` | `m18-regions` |
 | 19  | Site redesign (Material lab)  | ☑      | `milestone/19-redesign`        | [#17](https://github.com/abdullahasghar966/shatter-router/pull/17) | `0091427` | `m19-redesign` |
 | 20  | Site features                 | ☑      | `milestone/20-site-features`   | [#24](https://github.com/abdullahasghar966/shatter-router/pull/24) | `08c8254` | `m20-site-features` |
-| 21  | Production foundations, 1.0   | ☐      | `milestone/21-production`      |     |           |             |
+| 21  | Production foundations, 1.0   | ◐      | `m21/seo-and-headers`, `m21/release-and-checks` | [#27](https://github.com/abdullahasghar966/shatter-router/pull/27), [#28](https://github.com/abdullahasghar966/shatter-router/pull/28) | `59515f9` (latest) | not tagged |
 
 ## Installed dependency versions
 
