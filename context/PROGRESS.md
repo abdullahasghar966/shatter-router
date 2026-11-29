@@ -30,7 +30,7 @@ Status: ☐ todo · ◐ in progress · ☑ done
 | 18  | Region transitions            | ☑      | `milestone/18-regions`         | [#25](https://github.com/abdullahasghar966/shatter-router/pull/25) | `adfa948` | `m18-regions` |
 | 19  | Site redesign (Material lab)  | ☑      | `milestone/19-redesign`        | [#17](https://github.com/abdullahasghar966/shatter-router/pull/17) | `0091427` | `m19-redesign` |
 | 20  | Site features                 | ☑      | `milestone/20-site-features`   | [#24](https://github.com/abdullahasghar966/shatter-router/pull/24) | `08c8254` | `m20-site-features` |
-| 21  | Production foundations, 1.0   | ◐      | `m21/seo-and-headers`, `m21/release-and-checks` | [#27](https://github.com/abdullahasghar966/shatter-router/pull/27), [#28](https://github.com/abdullahasghar966/shatter-router/pull/28) | `59515f9` (latest) | not tagged |
+| 21  | Production foundations, 1.0   | ◐      | `m21/*`, `m21/perf-mobile`, `m21/trusted-publishing`, `release/v1-changeset` | [#27](https://github.com/abdullahasghar966/shatter-router/pull/27), [#28](https://github.com/abdullahasghar966/shatter-router/pull/28), [#29](https://github.com/abdullahasghar966/shatter-router/pull/29), [#30](https://github.com/abdullahasghar966/shatter-router/pull/30), [#31](https://github.com/abdullahasghar966/shatter-router/pull/31), [#32](https://github.com/abdullahasghar966/shatter-router/pull/32) | see git log | `v1.0.0` |
 
 ## Installed dependency versions
 
@@ -506,3 +506,9 @@ Nothing from sections 8 and 13 is left. Re-run Lighthouse and the landing captur
 | 16 (part 2) | 537 tests in 33 files (+ `motions.test.ts` 63: interface, layout, delays from order, gone by the end, wind/slide exits, hinges, reverse wrapper keeps pattern/stagger and reverses fragment time) | + `e2e/vanilla/motions.spec.ts` (60 per engine pair: motion at t = 0 for 16 effects, play + Back reverse last frame for 14); performance suite covers all 16. Full local run (Chromium + WebKit, 2 workers): 413 passed, 26 skipped, 1 failed: the load-sensitive Next `waitFor 'commit'` test (LEARNINGS), 5/5 passed alone |
 | 16 (part 3) | 564 tests in 35 files (+ `materials.test.ts` 12, `easing.test.ts` 11, last-visible completion 4 in `motions.test.ts`) | + materials in `motions.spec.ts` (t = 0 and Back's last frame per material), docs: switcher sets the transition material, playground motion/easing/material. Full local run (Chromium + WebKit, 2 workers): 442 passed, 26 skipped, 0 failed |
 | 17 | 578 tests in 37 files (+ `interaction.test.ts` 14: path geometry, torn fracture, impulse scaling, sound gating and Web Audio detection, the kit's charge, tear, busy and cursor rules, pre-capture with the cursor) | + `e2e/vanilla/interaction.spec.ts` (cursor follows and steps aside, never in the glass, hold charges, drag tears and navigates, torn page at rest, keyboard, reduced motion, sound), docs: library cursor kit, sound toggle; performance with interaction and sound. Full local run (Chromium + WebKit, 2 workers): 464 passed, 28 skipped, 0 failed |
+
+
+### Milestone 21 release (2026-11-29)
+
+- `shatter-router@1.0.0` published to npm by the release workflow through trusted publishing, with provenance (`npm view shatter-router@1.0.0 dist.attestations`). Tag `v1.0.0` on the release commit.
+- Still open, and recorded in ADR-069: mobile Lighthouse performance is below the 95 gate on some pages (81 to 95 across runs); the real-device pass (iOS Safari, Android Chrome) has not been done.
