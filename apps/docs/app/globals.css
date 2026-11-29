@@ -1878,3 +1878,20 @@ button.specimen {
     min-height: 0;
   }
 }
+
+/* The material's name next to its swatches: they change every page break, so the
+   control says what it does (the swatches alone read as decoration). */
+.material-name {
+  margin-left: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .material-name {
+    display: none;
+  }
+}

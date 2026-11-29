@@ -82,7 +82,7 @@ function LabControls(): ReactNode {
             style={{ '--swatch': SWATCHES[name] } as CSSProperties}
             aria-pressed={material === name}
             aria-label={`Material: ${name}`}
-            title={name}
+            title={`${name}: the material every page break is made of`}
             onClick={(event) => {
               if (name === material) return;
               switchTo(
@@ -96,6 +96,9 @@ function LabControls(): ReactNode {
             }}
           />
         ))}
+        <span className="material-name" aria-hidden="true">
+          {material}
+        </span>
       </div>
       <button
         type="button"
