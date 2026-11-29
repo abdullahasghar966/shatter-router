@@ -11,7 +11,7 @@ export type DeviceTier = keyof typeof TIER_SHARDS;
 export const DEFAULT_FALLOFF = 1.9;
 
 /** Default glass thickness in CSS pixels. */
-export const DEFAULT_THICKNESS = 6;
+const DEFAULT_THICKNESS = 6;
 
 /**
  * Interleaved vertex layout, in floats:

@@ -6,7 +6,6 @@
 /** Default tint of the glass' cut edges. */
 export const DEFAULT_GLASS_TINT = '#cfe8ff';
 /** How much of the tint colours the side (thickness) faces. */
-export const GLASS_TINT_STRENGTH = 0.12;
 /** Lighting fades in over this many seconds of motion; it is exactly 0 at t = 0. */
 export const LIGHT_FADE_S = 0.06;
 /** Chromatic aberration never exceeds this, CSS px. */
