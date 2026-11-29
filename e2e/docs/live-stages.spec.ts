@@ -89,11 +89,26 @@ test.describe('Library: live card stages (ADR-067)', () => {
     await waitForShatterReady(page);
     await waitForHydration(page, '.card-art');
     await clearLifecycleEvents(page);
+    // When the pointer actually entered and left, as the page saw it: a slow
+    // runner can deliver the leave later than the test asked for.
+    await page.evaluate(() => {
+      const art = document.querySelector('.card-art');
+      const w = window as unknown as { __dwell: { enter: number; leave: number } };
+      w.__dwell = { enter: -1, leave: -1 };
+      art?.addEventListener('pointerenter', () => (w.__dwell.enter = performance.now()));
+      art?.addEventListener('pointerleave', () => (w.__dwell.leave = performance.now()));
+    });
     const { x, y } = await centreOf(page, '.card-art');
     await page.mouse.move(x, y);
     await page.waitForTimeout(150);
     await page.mouse.move(5, 5);
     await page.waitForTimeout(1500);
+    const dwell = await page.evaluate(() => {
+      const d = (window as unknown as { __dwell: { enter: number; leave: number } }).__dwell;
+      return d.leave - d.enter;
+    });
+    // The rule: a pointer that leaves before the 600 ms hold never breaks the card.
+    test.skip(dwell >= 550, `the runner delivered the leave after ${String(Math.round(dwell))} ms`);
     expect(await lifecycleEvents(page)).toEqual([]);
   });
 
