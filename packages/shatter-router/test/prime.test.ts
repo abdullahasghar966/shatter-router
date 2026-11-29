@@ -3,7 +3,7 @@ import type { Shatter, ShatterOptions } from '../src/core/types';
 import { createShatterWith } from '../src/runtime/index';
 import { FakeWorld, flush } from './helpers/fakes';
 
-/** The priming capture on the first sign of intent (ADR-043). */
+/** The priming capture once the page has loaded (ADR-043, ADR-071). */
 
 const instances: Shatter[] = [];
 
@@ -13,15 +13,12 @@ function create(world: FakeWorld, options: ShatterOptions = {}): Shatter {
   return shatter;
 }
 
-const captures = (world: FakeWorld): number => world.calls.filter((c) => c === 'capture').length;
+const captures = (world: FakeWorld): number => {
+  return world.calls.filter((c) => c === 'capture').length;
+};
 
-function move(): void {
-  window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
-}
-
-/** The facade warms the runtime up on idle (a 200 ms timer without requestIdleCallback). */
-async function afterWarmUp(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 260));
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 60));
   await flush(5);
 }
 
@@ -32,32 +29,36 @@ afterEach(() => {
 });
 
 describe('priming capture', () => {
-  it('runs one throwaway capture on the first pointer move and frees it', async () => {
+  it('runs one throwaway capture after the page loads, with no user input, and frees it', async () => {
     const world = new FakeWorld();
     create(world);
-    await afterWarmUp();
-    expect(captures(world)).toBe(0);
-    move();
-    await vi.waitFor(() => {
-      expect(captures(world)).toBe(1);
-    });
+    await vi.waitFor(
+      () => {
+        expect(captures(world)).toBe(1);
+      },
+      { timeout: 5000 },
+    );
     await flush(5);
     expect(world.snapshots[0]?.dispose.mock.calls.length).toBe(1);
-    move();
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    window.dispatchEvent(new Event('scroll'));
+    await settle();
     expect(captures(world)).toBe(1);
   });
 
-  it('is not needed once a transition has captured', async () => {
+  it('is not repeated after a transition has captured', async () => {
     const world = new FakeWorld();
     const shatter = create(world);
+    await vi.waitFor(
+      () => {
+        expect(captures(world)).toBe(1);
+      },
+      { timeout: 5000 },
+    );
     await shatter.transition({ commit: () => undefined });
-    expect(captures(world)).toBe(1);
-    await afterWarmUp();
-    move();
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    expect(captures(world)).toBe(1);
+    const afterTransition = captures(world);
+    await settle();
+    expect(captures(world)).toBe(afterTransition);
   });
 
   it('is skipped when reduced motion means no effect will play', async () => {
@@ -69,19 +70,15 @@ describe('priming capture', () => {
     }));
     const world = new FakeWorld();
     create(world);
-    await afterWarmUp();
-    move();
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await settle();
     expect(captures(world)).toBe(0);
   });
 
-  it('stops listening when the instance is destroyed', async () => {
+  it('is cancelled when the instance is destroyed before the page is ready', async () => {
     const world = new FakeWorld();
     const shatter = create(world);
-    await afterWarmUp();
     shatter.destroy();
-    move();
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await settle();
     expect(captures(world)).toBe(0);
   });
 });

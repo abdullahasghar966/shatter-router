@@ -187,7 +187,6 @@ function sessionStore(): Storage | null {
 }
 
 /** First signs of a user's intent that start the priming capture (ADR-043). */
-const PRIME_EVENTS = ['pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
 type DrawStats = Engine['drawStats'];
 
@@ -357,24 +356,30 @@ class Runtime implements ShatterRuntime {
    */
   private armPrime(): void {
     if (this.primed || this.removePrimeListeners || this.destroyed) return;
-    const onIntent = (): void => {
-      // A capture is happening anyway (a transition, a pre-capture, a check).
-      if (this.current || this.pending || this.busy) return;
+    // Warm once the page is loaded and its fonts are ready, while the browser is
+    // idle: the first capture must see them (ADR-043). Never on the visitor's
+    // first move or scroll, which the capture froze for about a second.
+    let cancelled = false;
+    const run = (): void => {
+      if (cancelled || this.destroyed) return;
       this.disarmPrime();
       this.primed = true;
       if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => void this.prime(), { timeout: 500 });
+        window.requestIdleCallback(() => void this.prime(), { timeout: 1500 });
       } else {
-        window.setTimeout(() => void this.prime(), 50);
+        void this.prime();
       }
     };
-    for (const name of PRIME_EVENTS) {
-      window.addEventListener(name, onIntent, { capture: true, passive: true });
-    }
+    const onLoad = (): void => {
+      // Partial: not every host has the Font Loading API.
+      const fonts = (document as Partial<Document>).fonts?.ready ?? Promise.resolve();
+      void fonts.then(run, run);
+    };
+    if (document.readyState === 'complete') onLoad();
+    else window.addEventListener('load', onLoad, { once: true });
     this.removePrimeListeners = () => {
-      for (const name of PRIME_EVENTS) {
-        window.removeEventListener(name, onIntent, { capture: true });
-      }
+      cancelled = true;
+      window.removeEventListener('load', onLoad);
     };
   }
 
