@@ -20,8 +20,10 @@
     "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@changesets/cli": "3.0.3",
     "@eslint/js": "10.0.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.6",
     "@types/pngjs": "^6.0.5",
