@@ -612,8 +612,11 @@ class Runtime implements ShatterRuntime {
       }
       if (this.hook) this.hook.lastEffect = motionEffect.name;
 
+      const playMs = settings.duration ?? motionEffect.duration ?? DEFAULT_MOTION_MS;
       engine.prepareMotion({
-        duration: settings.duration ?? motionEffect.duration ?? DEFAULT_MOTION_MS,
+        // The motion's own length, played over `playMs` (slow motion, ADR-048 timing).
+        duration: motionEffect.baseDuration ?? playMs,
+        playDuration: playMs,
         gravity: settings.gravity,
         // A charged press hits harder (ADR-060): 0.5 (a click) leaves it as set.
         impulse: settings.impulse * (0.5 + run.plan.intensity),

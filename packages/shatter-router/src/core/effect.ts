@@ -228,6 +228,12 @@ export interface ShatterEffect {
   readonly layers?: 1 | 2;
   /** Preferred motion length in ms when the user did not set `duration`. */
   readonly duration?: number;
+  /**
+   * The motion's own length, set on a composition that plays it at another
+   * length (`timing.duration`): the motion runs its own course, scaled in time to
+   * `duration`, so a slow composition is a slower motion (not a longer fade).
+   */
+  readonly baseDuration?: number;
   /** Fracture pattern (ADR-048). Default `'impact'`: Voronoi cells, denser near the impact. */
   readonly pattern?: string;
   /** Order in which shards start, as `EffectContext.order`. Default `'radial'`. */

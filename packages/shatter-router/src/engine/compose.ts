@@ -8,6 +8,8 @@ import type { EffectComposition, ShatterEffect } from '../core/effect';
  */
 export function composeEffect(spec: EffectComposition, motion: ShatterEffect): ShatterEffect {
   const duration = spec.timing?.duration ?? motion.duration;
+  // A composition that plays the motion at another length keeps the motion's own length.
+  const baseDuration = spec.timing?.duration === undefined ? undefined : motion.duration;
   const pattern = spec.pattern ?? motion.pattern;
   const stagger = spec.stagger ?? motion.stagger;
   const material = spec.material ?? motion.material;
@@ -20,6 +22,7 @@ export function composeEffect(spec: EffectComposition, motion: ShatterEffect): S
     ...(motion.crackDuration === undefined ? {} : { crackDuration: motion.crackDuration }),
     ...(motion.layers === undefined ? {} : { layers: motion.layers }),
     ...(duration === undefined ? {} : { duration }),
+    ...(baseDuration === undefined ? {} : { baseDuration }),
     ...(pattern === undefined ? {} : { pattern }),
     ...(stagger === undefined ? {} : { stagger }),
     ...(material === undefined ? {} : { material }),

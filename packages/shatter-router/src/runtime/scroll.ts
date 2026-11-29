@@ -301,8 +301,10 @@ async function prepareBreak(
     motion = await engine.loadEffect(SUBSTITUTE_EFFECT, host.registry());
     engine.replaceEffect(motion);
   }
+  const playMs = options.duration ?? settings.duration ?? motion.duration ?? DEFAULT_MOTION_MS;
   engine.prepareMotion({
-    duration: options.duration ?? settings.duration ?? motion.duration ?? DEFAULT_MOTION_MS,
+    duration: motion.baseDuration ?? playMs,
+    playDuration: playMs,
     gravity: settings.gravity,
     impulse: settings.impulse * (0.5 + DEFAULT_INTENSITY),
     direction: 'forward',

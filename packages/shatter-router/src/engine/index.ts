@@ -93,6 +93,11 @@ export interface FractureRequest {
 export interface MotionRequest {
   /** Motion phase length in ms. */
   readonly duration: number;
+  /**
+   * The length the motion plays over, in ms, when it differs from `duration` (a
+   * slow composition): the motion runs its `duration` of its own course in this time.
+   */
+  readonly playDuration?: number;
   readonly gravity: number;
   readonly impulse: number;
   readonly direction: 'forward' | 'back';
@@ -169,6 +174,8 @@ export class Engine {
   private crackRadius = 0;
   private flash = 0;
   private time = 0;
+  /** The wall-clock length the motion plays over (ms); the state's duration is its own. */
+  private playMs = 0;
   /** The tear path of this transition as shader uniforms (ADR-060), filled at fracture. */
   private readonly pathData = new Float32Array(MAX_PATH_POINTS * 2);
   private pathCount = 0;
@@ -531,6 +538,7 @@ export class Engine {
     }
     this.uploadShardData(data, context.order);
     this.state = { ...context, attributes: data };
+    this.playMs = request.playDuration ?? request.duration;
     return this.state;
   }
 
@@ -680,25 +688,32 @@ export class Engine {
       if (started < 0) started = now;
       const t = now - started;
       if (signal?.aborted === true || finalDrawn) return true;
+      // The motion's own time: the wall clock scaled to its length (slow motion).
+      const m = t * this.motionScale(state);
       const simulation = this.simulation;
       const complete = simulation
-        ? t >= state.duration || simulation.finished
-        : effect.isComplete(easeTime(effect.easing, t, state.duration), state);
+        ? t >= this.playMs || simulation.finished
+        : effect.isComplete(easeTime(effect.easing, m, state.duration), state);
       if (complete) {
         if (!endsAtRest) return true;
         // The frame in which the effect completes is not drawn otherwise: the
         // caller hides the overlay right away.
-        this.time = Math.max(t, state.duration) / 1000;
+        this.time = Math.max(m, state.duration) / 1000;
         this.draw();
         finalDrawn = true;
         return false;
       }
-      this.time = t / 1000;
+      this.time = m / 1000;
       this.stepPhysics(this.time);
       this.draw();
       return false;
     });
     return this.loop.lastStats;
+  }
+
+  /** Motion milliseconds per wall-clock millisecond: 1 unless the motion plays at another length. */
+  private motionScale(state: EffectState): number {
+    return this.playMs > 0 ? state.duration / this.playMs : 1;
   }
 
   /** Debug: draws the motion frozen at `ms` into the motion phase. */
@@ -719,7 +734,7 @@ export class Engine {
     const crack = this.effect?.crack
       ? (this.effect.crackDuration ?? CRACK_DURATION_MS) + CRACK_HOLD_MS
       : 0;
-    return crack + (this.state?.duration ?? 0);
+    return crack + (this.playMs || (this.state?.duration ?? 0));
   }
 
   /**
@@ -733,7 +748,7 @@ export class Engine {
     if (!geometry || !state) return;
     const crackDuration = this.effect?.crackDuration ?? CRACK_DURATION_MS;
     const crack = this.effect?.crack ? crackDuration + CRACK_HOLD_MS : 0;
-    const t = Math.min(Math.max(0, ms), crack + state.duration);
+    const t = Math.min(Math.max(0, ms), crack + this.playMs);
     if (t < crack) {
       const frame = crackAt(t, geometry.maxRadius, crackDuration, CRACK_HOLD_MS, this.crackFrame);
       this.moving = false;
@@ -744,7 +759,7 @@ export class Engine {
     }
     this.crackRadius = geometry.maxRadius + 2;
     this.flash = 0;
-    this.setMotionTime(t - crack);
+    this.setMotionTime((t - crack) * this.motionScale(state));
   }
 
   /** Shows or hides the overlay without releasing the break (ADR-064). */
