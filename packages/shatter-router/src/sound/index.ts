@@ -346,7 +346,7 @@ export class SoundEngine {
 }
 
 /** The page's AudioContext constructor (prefixed in older WebKit), if any. */
-export function audioContextOf(win: Window): typeof AudioContext | undefined {
+function audioContextOf(win: Window): typeof AudioContext | undefined {
   const scope = win as Window & {
     AudioContext?: typeof AudioContext;
     webkitAudioContext?: typeof AudioContext;
