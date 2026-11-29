@@ -1,5 +1,5 @@
 /** Crossfade length for the View Transition fallback (master prompt 9: ≤ 200 ms). */
-export const CROSSFADE_MS = 180;
+const CROSSFADE_MS = 180;
 
 const CROSSFADE_CSS = `::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:${CROSSFADE_MS}ms}`;
 

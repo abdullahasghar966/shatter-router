@@ -71,14 +71,6 @@ export async function waitForState(page: Page, state: string, timeout = 10_000):
   });
 }
 
-/** Clears the last fallback so a later read reflects only the next transition. */
-export async function resetFallback(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const hook = (window as HookWindow).__SHATTER_TEST__;
-    if (hook) hook.lastFallback = null;
-  });
-}
-
 /** Lifecycle events of one transition that played the full effect, in order. */
 export const FULL_EFFECT = ['start', 'covered', 'committed', 'animating', 'end'];
 

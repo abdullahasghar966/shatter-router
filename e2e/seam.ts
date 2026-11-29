@@ -27,7 +27,7 @@ export interface SeamResult {
  * default: it ignores sub-perceptual differences such as an 8-bit rounding
  * step but still flags a shifted or missing glyph.
  */
-export const SEAM_TOLERANCE = 0.1;
+const SEAM_TOLERANCE = 0.1;
 
 /** Side of the blocks the local check uses, in CSS pixels. */
 const BLOCK_CSS_PX = 24;
@@ -73,7 +73,7 @@ function hasNearbyLuma(
 const SHIFT_CHANNEL_TOLERANCE = 24;
 
 /** Master prompt, section 11: at most 0.5 % of pixels may differ. */
-export const SEAM_MAX_PERCENT = 0.5;
+const SEAM_MAX_PERCENT = 0.5;
 
 /**
  * Measured ceiling for Chromium on Linux at device pixel ratio 2 (ADR-016).
@@ -82,7 +82,7 @@ export const SEAM_MAX_PERCENT = 0.5;
  * text fixes it. Measured 0.5247 % on GitHub Actions ubuntu-latest; the ceiling
  * guards against regressions without hiding a real shift.
  */
-export const SEAM_MAX_PERCENT_LINUX_CHROMIUM_2X = 0.6;
+const SEAM_MAX_PERCENT_LINUX_CHROMIUM_2X = 0.6;
 
 /** The seam threshold for a Playwright project at a device pixel ratio. */
 export function seamLimit(project: string, dpr: number): number {

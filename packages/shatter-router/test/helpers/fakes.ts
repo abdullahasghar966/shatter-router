@@ -60,7 +60,7 @@ const FAKE_BUILT_INS: Readonly<Record<string, boolean>> = {
 
 export type FakeSnapshot = Snapshot & { readonly dispose: ReturnType<typeof vi.fn<() => void>> };
 
-export function fakeSnapshot(duration = 40): FakeSnapshot {
+function fakeSnapshot(duration = 40): FakeSnapshot {
   return {
     source: document.createElement('canvas'),
     width: 800,

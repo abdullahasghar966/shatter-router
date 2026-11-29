@@ -121,7 +121,8 @@ export class SoundEngine {
       }
     }
 
-    if (cue.reverse) {
+    // assemble plays as the pieces coming together, as its reverse does.
+    if (cue.reverse || cue.motion === 'assemble') {
       // The pieces come together: pings gather toward the end, then one soft click.
       for (let i = 0; i < pieces; i++) {
         this.ping(now + motion * (0.55 + 0.4 * this.random()), voice, 0.12 * loud, pan);
@@ -158,6 +159,51 @@ export class SoundEngine {
         return;
       case 'ripple':
         for (let i = 0; i < 6; i++) this.drop(start + motion * 0.12 * i, 0.3 * loud, pan);
+        return;
+      case 'shatter':
+        // Sharp glass: a hard crack, then a bright cluster of shards ringing.
+        this.noiseHit(start, 0.05, 'highpass', voice.bright * 1.5, 1.2, 0.75 * loud, pan);
+        for (let i = 0; i < 5; i++) this.ping(start + 0.03 * this.random(), voice, 0.2 * loud, pan);
+        break;
+      case 'crumble':
+        // Stone and dust: a low grainy rumble with small crackles through it.
+        this.noiseHit(start, motion * 0.8, 'lowpass', 380, 0.7, 0.45 * loud, pan);
+        for (let i = 0; i < 18; i++) {
+          this.noiseHit(
+            start + motion * this.random(),
+            0.012,
+            'bandpass',
+            1400 + 2000 * this.random(),
+            2,
+            0.16 * loud,
+            pan,
+          );
+        }
+        return;
+      case 'rain':
+        // Drips: many small high taps spread over the fall.
+        for (let i = 0; i < 26; i++) {
+          this.blip(
+            start + motion * (0.05 + 0.9 * this.random()),
+            1600 + 1400 * this.random(),
+            0.09 * loud,
+          );
+        }
+        return;
+      case 'domino':
+        // Ticks that speed up as the row falls, then one final knock.
+        for (let i = 0; i < 12; i++) {
+          this.noiseHit(
+            start + motion * Math.pow(i / 12, 1.6),
+            0.01,
+            'bandpass',
+            2200,
+            3,
+            0.3 * loud,
+            pan,
+          );
+        }
+        this.thump(start + motion * 0.9, 0.2, 0.5 * loud);
         return;
       case 'flip':
       case 'blinds':
