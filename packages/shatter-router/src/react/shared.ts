@@ -54,7 +54,7 @@ export function reportNavigationError(error: unknown): void {
  * The impact point of a link activation: the pointer position for a pointer
  * click, the centre of the link for keyboard activation (which reports 0,0).
  */
-export function clickOrigin(event: MouseEvent<HTMLAnchorElement>): Point {
+function clickOrigin(event: MouseEvent<HTMLAnchorElement>): Point {
   if (event.detail > 0) return { x: event.clientX, y: event.clientY };
   const rect = event.currentTarget.getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
