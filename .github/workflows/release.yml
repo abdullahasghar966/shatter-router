@@ -1,8 +1,10 @@
 name: Release
 
 # Versions the packages from their changesets and opens a "Version packages"
-# pull request. Merging that pull request publishes to npm with provenance, but
-# only when the NPM_TOKEN secret is set: until then nothing is published.
+# pull request. Merging that pull request publishes to npm with provenance, using
+# npm trusted publishing (GitHub OIDC): no long-lived npm token. Publishing is
+# switched on by the repository variable PUBLISH_ENABLED=true, so nothing is
+# published until the owner turns it on (see PROGRESS, Milestone 21).
 on:
   push:
     branches: [main]
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -33,7 +35,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - name: Version packages or publish
-        if: env.NPM_TOKEN != ''
+        if: env.PUBLISH_ENABLED == 'true'
         uses: changesets/action@v1
         with:
           version: pnpm changeset version
@@ -43,6 +45,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
-      - name: 'Publishing is off: no NPM_TOKEN secret'
-        if: env.NPM_TOKEN == ''
-        run: "echo 'NPM_TOKEN is not set: nothing is versioned or published.'"
+      - name: 'Publishing is off: PUBLISH_ENABLED is not true'
+        if: env.PUBLISH_ENABLED != 'true'
+        run: "echo 'PUBLISH_ENABLED is not true: nothing is versioned or published.'"
