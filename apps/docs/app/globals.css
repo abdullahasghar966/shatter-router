@@ -1696,9 +1696,11 @@ pre code {
     gap: 2rem;
   }
 
+  /* A fixed two-column grid with no wrapping: a web font that loads late must not
+     change the number of rows, or the article below moves (CLS, Milestone 21). */
   .docs-nav ul {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 0.5rem;
     border-left: 0;
   }
@@ -1707,6 +1709,9 @@ pre code {
     border-left: 0;
     padding-left: 0;
     margin-left: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
