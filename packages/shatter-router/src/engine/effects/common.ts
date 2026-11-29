@@ -56,7 +56,7 @@ export type Visible = (
 const LAST_VISIBLE = new WeakMap<Float32Array, number>();
 
 /** Scan step, s: completion is decided at most one step late, never early. */
-export const VISIBLE_STEP = 1 / 120;
+const VISIBLE_STEP = 1 / 120;
 
 /**
  * Finds, while the per-shard data is built (outside the frame loop), the last

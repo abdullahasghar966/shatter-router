@@ -5,7 +5,7 @@ import { PHYSICS_TRANSFORM_FLOATS } from '../core/physics';
 type Rapier = typeof RAPIER;
 
 /** World scale: 100 CSS px = 1 m keeps the solver in its comfortable range (master prompt 5.3). */
-export const PX_PER_METRE = 100;
+const PX_PER_METRE = 100;
 /** Fixed timestep, s. */
 export const STEP = 1 / 60;
 /** Most steps one `advance()` may take: a long stall drops time instead of freezing (spiral of death). */

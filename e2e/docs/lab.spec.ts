@@ -110,6 +110,14 @@ test.describe('docs site: Material lab', () => {
     await expect
       .poll(async () => (await thumb.boundingBox())?.y ?? 0)
       .toBeGreaterThan((before?.y ?? 0) + 100);
+    // Let the smooth scroll reach the end before the thumb is grabbed (its place moves until then).
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.scrollY >= document.documentElement.scrollHeight - window.innerHeight - 2,
+        ),
+      )
+      .toBe(true);
     // Drag the thumb back up.
     const box = await thumb.boundingBox();
     if (!box) throw new Error('no thumb');
