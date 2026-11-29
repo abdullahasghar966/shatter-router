@@ -8,8 +8,8 @@ import { SoundEngine } from '../src/sound/index';
 function recorder(motion: string, reverse = false): string[] {
   const calls: string[] = [];
   const engine = Object.create(SoundEngine.prototype) as Record<string, unknown>;
-  engine['context'] = { currentTime: 0, state: 'running' };
-  engine['random'] = () => 0.5;
+  engine.context = { currentTime: 0, state: 'running' };
+  engine.random = () => 0.5;
   for (const name of ['noiseHit', 'ping', 'thump', 'sweep', 'blip', 'drop']) {
     engine[name] = (...args: unknown[]) => {
       calls.push(`${name}:${args.length}`);
