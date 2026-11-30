@@ -81,17 +81,17 @@ export function useHoverHoldBreak(
         void breakInPlace(shatter, el, effectRef.current, true);
       }, holdMs);
     };
-    const leave = (event: PointerEvent): void => {
+    // A leave that the page reports after its own scroll (the snap) can carry stale
+    // coordinates: it only ends the hold; a real move off the card re-arms it.
+    const leave = (): void => {
       cancel();
-      if (!inside(event)) {
-        hovering = false;
-        spent = false;
-      }
+      hovering = false;
     };
     // Any move that takes the pointer off the element ends the hold.
     const move = (event: PointerEvent): void => {
       if (inside(event)) return;
       hovering = false;
+      spent = false;
       cancel();
     };
     el.addEventListener('pointerenter', enter);

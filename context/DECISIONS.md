@@ -759,3 +759,16 @@ Append only. Never edit an old ADR's decision; supersede it with a new ADR.
   3. **Not done by the agent:** the npm release (needs the owner's npm login and the 1.0.0 decision), the real-device pass (iOS Safari and Android Chrome need BrowserStack or devices), a custom domain (the default is the Vercel address), monitoring beyond Vercel's own (an uptime service needs an account).
   4. **Accessibility fixes made to pass axe:** the specimen tiles are native buttons whose visible text is their accessible name (ADR-067 said tiles were role buttons with a label; the label did not contain the visible text).
 - **Consequences:** a new public origin default; a CSP on the site that keeps `'unsafe-inline'` for Next.js hydration (a nonce-based policy would need the dynamic rendering the static site avoids). Analytics and speed insights are Vercel's, privacy-friendly and cookie-free.
+
+## ADR-071 — The first-scroll freeze: the scroll is snapped, and the capture is warmed at load
+
+- **Date:** 2026-11-30
+- **Status:** accepted (supersedes the priming rule of ADR-043 for when the warm capture runs)
+- **Context:** The first pointer move or scroll started a priming capture, which froze the page for about a second (one long task of 986 ms, measured on the docs site). Priming later, or serialising it, broke the first-frame seam: Firefox at fractional scroll offsets (CI: 11.6 % worst block, limit 8 %). Reproduced in Linux Firefox under WSL (`coverage/wsl/repro-scroll.mjs`, local only): a cold capture gave 12.8 % worst block; a warm one 0 %.
+- **Root cause (measured):** the capture snapped the page to the whole device pixel (ADR-049) with `scrollTo` during the transition, after the live frame the visitor had seen. The page moved half a pixel under the overlay (`scrollY` 240.5 → 240 between the live screenshot and the click). The priming capture happened to snap the page earlier, which is why a warm capture passed. Fonts were not the cause (waiting for `document.fonts.ready` did not help).
+- **Decision:**
+  1. The page is snapped to the device pixel in the frame after each scroll event (`core/scroll-snap.ts`), so the live page already shows what the capture draws. The capture still snaps (a no-op then).
+  2. Declared web fonts that have not loaded are loaded before a capture (`loadDeclaredFaces`), so the copy keeps them.
+  3. One throwaway capture runs once the page has loaded and gone idle (`warmCapture`), never during the visitor's own moves or scrolls, and not under reduced motion. Its three chunks at load are 65 to 105 ms.
+- **Consequences:** no long task during scrolling or moving; the first transition's capture is warm; the seams hold on Chromium, WebKit (`e2e` 73 passed) and in Linux Firefox (fractional offsets 0 %). Firefox in CI is the final check.
+- **Alternatives considered:** priming at idle after load alone (broke the Firefox seam: the capture then ran cold in the test's window); serialising the priming with the transition (the scroll freeze stayed); a delay on priming (the same).

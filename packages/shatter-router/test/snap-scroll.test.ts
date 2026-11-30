@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { settleScroll, snapScroll } from '../src/capture/clone-session';
+import { describe, expect, it, vi } from 'vitest';
+import { armScrollSnap, settleScroll, snapScroll } from '../src/core/scroll-snap';
 
 describe('snapScroll (ADR-049): the scroll amount as the browser draws it', () => {
   it('rounds a fractional scroll down to whole CSS pixels at ratio 1 (as Firefox paints)', () => {
@@ -59,5 +59,32 @@ describe('settleScroll (ADR-049)', () => {
     const { win, calls } = fakeWindow(0, 240);
     settleScroll(win);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('armScrollSnap (ADR-049): the page is snapped once the scroll has ended', () => {
+  it('snaps after the scroll has been quiet, and stops when disarmed', () => {
+    vi.useFakeTimers();
+    const listeners = new Map<string, () => void>();
+    const scrollTo = vi.fn();
+    const win = {
+      devicePixelRatio: 1,
+      scrollX: 0,
+      scrollY: 240.5,
+      scrollTo,
+      setTimeout: globalThis.setTimeout,
+      clearTimeout: globalThis.clearTimeout,
+      addEventListener: (name: string, fn: () => void) => listeners.set(name, fn),
+      removeEventListener: (name: string) => listeners.delete(name),
+    } as unknown as Window;
+    const disarm = armScrollSnap(win);
+    listeners.get('scroll')?.();
+    listeners.get('scroll')?.();
+    vi.advanceTimersByTime(200);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ left: 0, top: 240, behavior: 'instant' });
+    disarm();
+    expect(listeners.size).toBe(0);
+    vi.useRealTimers();
   });
 });
